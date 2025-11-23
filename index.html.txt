@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>泰國翻譯</title>
+  <style>
+    body { background: #121212; color: #eee; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+    textarea { width: 400px; height: 150px; margin: 10px; background: #222; color: #eee; border: 1px solid #444; padding: 10px; border-radius: 5px; }
+    select, button { margin: 10px; padding: 10px; border-radius: 5px; background: #333; color: #eee; border: none; cursor: pointer; }
+    button:hover { background: #555; }
+    #micButton { font-size: 20px; }
+  </style>
+</head>
+<body>
+
+  <h1>泰國翻譯 (AI 翻譯器)</h1>
+
+  <textarea id="inputText" placeholder="請輸入文字"></textarea>
+  <button id="micButton">🎤 說話</button>
+
+  <select id="sourceLang">
+    <option value="auto" selected>自動偵測</option>
+    <option value="zh">中文</option>
+    <option value="en">English</option>
+    <option value="ja">日本語</option>
+    <option value="ko">한국어</option>
+    <option value="fr">Français</option>
+  </select>
+
+  <select id="targetLang">
+    <option value="en">英文</option>
+    <option value="zh">中文</option>
+    <option value="ja">日文</option>
+    <option value="ko">韓文</option>
+    <option value="fr">法文</option>
+  </select>
+
+  <button onclick="translate()">翻譯</button>
+
+  <textarea id="outputText" placeholder="翻譯結果" readonly></textarea>
+
+  <script>
+    const apiKey = "YOUR_OPENAI_API_KEY"; // 換成你的 Key
+
+    // 語音輸入
+    const micButton = document.getElementById('micButton');
+    let recognition;
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.lang = 'zh-TW';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      micButton.onclick = () => recognition.start();
+
+      recognition.onresult = (event) => {
+        const speechResult = event.results[0][0].transcript;
+        document.getElementById('inputText').value = speechResult;
+      };
+
+      recognition.onerror = (event) => alert('語音辨識錯誤: ' + event.error);
+    } else {
+      micButton.disabled = true;
+      micButton.textContent = '語音不支援';
+    }
+
+    // 翻譯
+    async function translate() {
+      const text = document.getElementById("inputText").value;
+      const source = document.getElementById("sourceLang").value;
+      const target = document.getElementById("targetLang").value;
+
+      const prompt = `請將以下文字從 ${source === 'auto' ? '自動偵測語言' : source} 翻譯成 ${target}: ${text}`;
+
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "gpt-4",
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+
+      const data = await res.json();
+      document.getElementById("outputText").value = data.choices[0].message.content;
+    }
+  </script>
+
+</body>
+</html>
